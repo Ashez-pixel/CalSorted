@@ -1,0 +1,16 @@
+{
+  "name": "calsorted",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node src/tests.js && node src/retime-tests.js && node src/auth-tests.js"
+  },
+  "dependencies": {
+    "@larksuiteoapi/lark-mcp": "0.5.1",
+    "@modelcontextprotocol/sdk": "1.32.2"
+  }
+}

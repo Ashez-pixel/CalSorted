@@ -1,0 +1,37 @@
+# Build output and local dependencies
+**/bin/
+**/obj/
+build/
+out/
+node_modules/
+.vs/
+.idea/
+*.user
+*.suo
+*.zip
+*.exe
+*.pdb
+
+# Local calendars, logs and authorization material
+.env
+.env.*
+*.log
+*.xml
+*.dpapi
+*.pem
+*.key
+*.pfx
+*.p12
+*.local.*
+**/oauth/
+**/oauth-state/
+**/private/
+**/memory/
+history.md
+preferences.json
+health.json
+**/integrations/
+**/credentials*
+**/secrets*
+*.png
+!docs/calsorted.png

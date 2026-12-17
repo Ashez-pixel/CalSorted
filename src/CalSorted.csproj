@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType><TargetFramework>net9.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable>
+    <AssemblyName>CalSorted</AssemblyName><Product>CalSorted</Product>
+    <ApplicationIcon Condition="Exists('CalSorted.ico')">CalSorted.ico</ApplicationIcon>
+    <NuGetAudit>false</NuGetAudit><RestoreSources>$(MSBuildThisFileDirectory)</RestoreSources>
+  </PropertyGroup>
+  <ItemGroup><None Update="*.cjs;CalSorted.ico" CopyToOutputDirectory="PreserveNewest" /></ItemGroup>
+</Project>
