@@ -32,7 +32,10 @@ static class Mobile
         if (req.Op == "list")
         {
             var marks = Confirmations.Load(archive, day.Cols);
-            return new { day = req.Day, cols = Options.Load().Group(day.Cols).Select(l => new {
+            var opt = Options.Load(Environment.GetEnvironmentVariable("CALSORTED_PREFERENCES"));
+            var lanes = opt.Group(day.Cols).Where(l => !opt.HideEmpty || l.Events.Length > 0 || l.Error != null)
+                .OrderBy(l => opt.LaneOrder.IndexOf(l.Key) is var index && index >= 0 ? index : int.MaxValue);
+            return new { day = req.Day, folded = opt.Folded, cols = lanes.Select(l => new {
                 l.Key, l.Name, l.Error, events = l.Events.Select(i => new {
                     i.Title, i.Start, i.End, i.AllDay, i.Place, i.Notes, i.Repeat, i.ReadOnly,
                     done = marks.Contains(i.Key), @ref = SyncTool.Ref(i)

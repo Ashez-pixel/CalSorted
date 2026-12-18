@@ -8,6 +8,7 @@ const midnight=day=>Date.parse(day+'T00:00:00+08:00')/1000;
 const buttons=['prev','next','today','refresh','day','done','save'];
 let data,selected,busy=false;
 let folded=new Set();
+let lastSync=0;
 try{folded=new Set(JSON.parse(localStorage.getItem('folded')||'[]'));}catch{}
 const message={owner_only:'请先连接自己的 Tailscale 账号。',auth:'请在 Windows 端重新授权飞书。',credentials:'Windows 端尚未连接飞书。',network:'连接失败，请检查电脑、飞书和 Tailscale。',busy:'另一项操作正在进行，请稍后刷新。',readonly:'此日程只能查看。',repeat:'请在飞书中编辑重复日程。',stale:'日程已变化，请关闭后刷新。',ambiguous_or_changed:'日程已变化，请刷新。',uncertain:'写入结果待核实，请先刷新或在飞书查看。',incomplete_calendar:'部分日历读取不全，请刷新后再操作。',read_or_verify_failed:'读取或核验失败，请刷新。',invalid:'请检查日期和时间；同日可平移或单独改起止，跨日须保留原时间。',journal_failed:'记录写入失败，请先核对飞书中的实际时间。'};
 function lock(value){busy=value;for(const id of buttons)el(id).disabled=value;}
@@ -64,10 +65,12 @@ function render(){
   col.append(head,all,track);board.append(col);
  }
 }
-async function refresh(day){
+async function refresh(day,quiet=false){
  if(busy||!day)return;lock(true);el('day').value=day;el('heading').textContent=(day===dateAt(Date.now())?'今天 · ':'')+day;
- el('board').replaceChildren();data=null;el('status').textContent='正在读取飞书日历…';
- try{const r=await api({day,op:'list'});if(!r.cols)throw Error(r.error||'network');data=r;render();
+ if(!quiet){el('board').replaceChildren();data=null;el('status').textContent='正在读取飞书日历…';}
+ try{const r=await api({day,op:'list'});if(!r.cols)throw Error(r.error||'network');data=r;
+ if(localStorage.getItem('folded')===null && Array.isArray(r.folded))folded=new Set(r.folded);
+ lastSync=Date.now();render();
  el('status').textContent=r.cols.some(l=>l.error)?'部分日历读取失败，请刷新。':r.cols.reduce((n,l)=>n+l.events.length,0)+' 项日程 · 北京时间';}
  catch(e){el('status').textContent=message[e.message]||'读取失败，请刷新。';}finally{lock(false);}
 }
@@ -101,5 +104,9 @@ async function change(op){
 el('prev').onclick=()=>refresh(offset(el('day').value,-1));el('next').onclick=()=>refresh(offset(el('day').value,1));
 el('today').onclick=()=>refresh(dateAt(Date.now()));el('refresh').onclick=()=>refresh(el('day').value);el('day').onchange=e=>refresh(e.target.value);
 el('done').onclick=()=>change(selected.done?'open':'done');el('save').onclick=()=>change('retime');
+function autoRefresh(){
+ if(!busy && data && !document.hidden && !el('sheet').open && Date.now()-lastSync>=60000)refresh(data.day,true);
+}
+document.addEventListener('visibilitychange',autoRefresh);setInterval(autoRefresh,60000);
 refresh(dateAt(Date.now()));
 

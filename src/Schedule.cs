@@ -22,11 +22,11 @@ public class Options
     public List<Rule> Rules { get; set; } = [];
     public static string Folder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CalSorted");
     public static string FilePath => Path.Combine(Folder, "preferences.json");
-    public static Options Load()
+    public static Options Load(string? path = null)
     {
         try
         {
-            var o = JsonSerializer.Deserialize<Options>(File.ReadAllText(FilePath));
+            var o = JsonSerializer.Deserialize<Options>(File.ReadAllText(path ?? FilePath));
             if (o?.LaneOrder != null && o.Folded != null && o.Rules != null && o.Rules.All(a => a?.Name != null && a.Words != null)) return o;
         }
         catch { }
