@@ -1,0 +1,20 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {createServer}=require('./server.cjs');
+test('private same-origin calendar bridge',async t=>{
+ const origin='https://calendar.example',day='2026-01-02';
+ const calls=[];
+ const server=createServer(origin,'calendar-owner',async x=>{calls.push(x);return {ok:true};});
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ t.after(()=>new Promise(resolve=>server.close(resolve)));
+ const base='http://127.0.0.1:'+server.address().port;
+ const auth={'Tailscale-User-Login':'calendar-owner'};
+ assert.equal((await fetch(base)).status,403);
+ assert.equal((await fetch(base,{headers:auth})).status,200);
+ const post=(actualOrigin,body)=>fetch(base+'/api/day',{method:'POST',headers:{...auth,Origin:actualOrigin,'Content-Type':'application/json'},body:JSON.stringify(body)});
+ assert.equal((await post('https://unrelated.example',{op:'list',day})).status,403);
+ assert.equal((await post(origin,{op:'delete',day})).status,400);
+ assert.equal((await post(origin,{op:'done',day,ref:'bad'})).status,400);
+ assert.deepEqual(await (await post(origin,{op:'list',day})).json(),{ok:true});
+ assert.deepEqual(calls,[{op:'list',day}]);
+});

@@ -155,7 +155,7 @@ public partial class Board
         if (x + tag.DesiredSize.Width > DragLayer.ActualWidth - 10) x = a.X - tag.DesiredSize.Width - 7;
         Put(DragLayer, tag, Math.Clamp(x, 8, Math.Max(8, DragLayer.ActualWidth - tag.DesiredSize.Width - 8)), Math.Clamp(at - 15, top, Math.Max(top, bottom - 32)));
     }
-    static long Overlap(Item a, Item b) => Math.Max(0, Math.Min(a.End, b.End) - Math.Max(a.Start, b.Start));
+    internal static long Overlap(Item a, Item b) => Math.Max(0, Math.Min(a.End, b.End) - Math.Max(a.Start, b.Start));
     sealed record Edit(Item Item, Item Next, Lane Lane, bool AcceptedConflict = false);
     static int DayIntent(double dx, double dy) => Math.Abs(dx) >= 52 && Math.Abs(dx) > Math.Abs(dy) * 1.6 ? Math.Sign(dx) : 0;
     static Item OnDate(Item i, DateTime day)
@@ -204,7 +204,7 @@ public partial class Board
         var button = new Button { Content = "仍然调整", Foreground = Brushes.White, Background = B("#087AFE"), Margin = new(0, 8, 0, 0) };
         button.Click += (_, _) => { HideSheet(); SaveDrag(g, guests); }; Sheet.Children.Add(button);
     }
-    static void LogChange(string archive, string lane, Item old, Item next, string result, DateTime now)
+    internal static void LogChange(string archive, string lane, Item old, Item next, string result, DateTime now)
     {
         string Clean(string data) => Regex.Replace(data, @"[\p{C}\s<>]+", " ").Trim();
         string Span(Item i) => $"{Local(i.Start):yyyy-MM-dd HH:mm} – {Local(i.End):yyyy-MM-dd HH:mm}";

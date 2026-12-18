@@ -64,7 +64,7 @@ static class Ledger
 {
     static string Hash(string v) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(v)));
     static string Field(JsonElement obj, string k) => obj.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() ?? "" : "";
-    public static string PathFor(string archive) => Path.Combine(Path.GetDirectoryName(archive)!, "integrations", "ledger.json");
+    public static string PathFor(string archive) => Environment.GetEnvironmentVariable("CALSORTED_LEDGER") ?? Path.Combine(Path.GetDirectoryName(archive)!, "integrations", "ledger.json");
     public static void Merge(string archive, Lane[] lanes, HashSet<string> explicitKeys, HashSet<string> state)
     {
         var file = PathFor(archive);

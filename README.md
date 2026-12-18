@@ -6,6 +6,10 @@
 
 图中均为虚构数据。当前提供源码预览版，使用北京时间。首次接入真实日历需要创建并发布自己的飞书企业自建应用。无需安装 Codex 或微信机器人。
 
+## iPhone 版
+
+支持主屏幕 Web App 和可自行签名的 iOS 客户端，两者都连接个人 Windows 后端。[手机安装和连接说明](mobile/README.md)
+
 ## 先看效果
 
 1. 在 Windows 上安装 [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0)，选择 SDK 安装包。

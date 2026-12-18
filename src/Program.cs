@@ -10,6 +10,7 @@ public partial class Board
     [STAThread]
     public static void Main(string[] args)
     {
+        if (args is ["mobile"]) { Mobile.Run().GetAwaiter().GetResult(); return; }
         if (args.Length > 0 && args[0] == "sync") { Environment.ExitCode = SyncTool.Run(args).GetAwaiter().GetResult(); return; }
         var app = new Application();
         if (args.Contains("--test")) { new Board(true).Check(); return; }

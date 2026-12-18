@@ -14,6 +14,8 @@ static class Confirmations
     {
         get
         {
+            var existing = Environment.GetEnvironmentVariable("CALSORTED_HISTORY");
+            if (!string.IsNullOrEmpty(existing)) return Path.GetFullPath(existing);
             var file = Path.Combine(Options.Folder, "history.md");
             if (!File.Exists(file))
             {
@@ -28,7 +30,8 @@ static class Confirmations
             return file;
         }
     }
-    static readonly Regex marker = new(@"<!-- CalSorted:([a-f0-9]{64}):(done|open) -->\s*$");
+    static readonly string MarkerName = Environment.GetEnvironmentVariable("CALSORTED_HISTORY_FORMAT") == "daydeck" ? "Daydeck" : "CalSorted";
+    static readonly Regex marker = new(@"<!-- " + MarkerName + @":([a-f0-9]{64}):(done|open) -->\s*$");
     public static HashSet<string> Read(Stream file, HashSet<string>? explicitKeys = null)
     {
         var result = new HashSet<string>();
@@ -62,7 +65,7 @@ static class Confirmations
         if (file.Length > 0 && keys.Contains(key) && state.Contains(key) == done) return state;
         if (file.Length == 0) throw new InvalidDataException();
         string status = done ? "用户确认已完成" : "用户已撤销完成，恢复待确认";
-        string line = $"\r\n- {now:yyyy-MM-dd HH:mm:ss} 北京时间 · {(wechat ? "同步工具" : "CalSorted")} · {status}（只针对本次日程）｜{slot}｜日历「{Plain(calendar)}」｜标题「{Plain(title)}」 <!-- CalSorted:{key}:{(done ? "done" : "open")} -->\r\n";
+        string line = $"\r\n- {now:yyyy-MM-dd HH:mm:ss} 北京时间 · {(wechat ? "同步工具" : "CalSorted")} · {status}（只针对本次日程）｜{slot}｜日历「{Plain(calendar)}」｜标题「{Plain(title)}」 <!-- {MarkerName}:{key}:{(done ? "done" : "open")} -->\r\n";
         file.Seek(0, SeekOrigin.End); file.Write(Encoding.UTF8.GetBytes(line)); file.Flush(true);
         file.Position = 0; var result = Read(file);
         if (result.Contains(key) != done) throw new IOException();

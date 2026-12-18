@@ -86,7 +86,7 @@ class Reader : IDisposable
                     StandardOutputEncoding = System.Text.Encoding.UTF8,
                     WorkingDirectory = AppContext.BaseDirectory
                 };
-                start.ArgumentList.Add(Path.Combine(AppContext.BaseDirectory, "reader.cjs"));
+                start.ArgumentList.Add(Environment.GetEnvironmentVariable("CALSORTED_READER") ?? Path.Combine(AppContext.BaseDirectory, "reader.cjs"));
                 worker = Process.Start(start)!; worker.BeginErrorReadLine();
             }
             await worker.StandardInput.WriteLineAsync(lineOut);

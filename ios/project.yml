@@ -1,0 +1,22 @@
+name: CalSorted
+options:
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  CalSorted:
+    type: application
+    platform: iOS
+    sources:
+      - CalSorted
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.calsorted.personal.mobile
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity
+        CODE_SIGN_STYLE: Automatic
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CURRENT_PROJECT_VERSION: 1
+        MARKETING_VERSION: "0.1"
+

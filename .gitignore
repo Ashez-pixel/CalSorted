@@ -35,3 +35,6 @@ health.json
 **/secrets*
 *.png
 !docs/calsorted.png
+
+!mobile/icon.png
+**/xcuserdata/
