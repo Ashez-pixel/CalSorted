@@ -19,3 +19,9 @@ jobs:
           xcodegen generate
           xcodebuild -project CalSorted.xcodeproj -scheme CalSorted -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
 
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CalSorted-iPhone-Xcode
+          path: |
+            ios/CalSorted.xcodeproj
+            ios/CalSorted

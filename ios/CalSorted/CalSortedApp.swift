@@ -8,7 +8,7 @@ struct CalSortedApp: App {
 
     var body: some Scene {
         WindowGroup {
-            if let url = URL(string: origin), !editing {
+            if !origin.isEmpty, let url = URL(string: origin), url.scheme == "https", !editing {
                 VStack(spacing: 0) {
                     HStack {
                         Spacer()

@@ -16,6 +16,8 @@ iPhone 安装 Tailscale 并登录与 Windows 相同的账号。Safari 打开刚�
 
 ## 用 Mac 安装原生 iOS 客户端
 
+可直接下载 [iOS 构建记录](https://github.com/Ashez-pixel/CalSorted/actions/workflows/ios.yml)中最近一次成功构建的 CalSorted-iPhone-Xcode 附件，解压后打开 CalSorted.xcodeproj，跳到第 3 步。也可从仓库源码生成项目。
+
 1. Mac 安装 Xcode，并用 Homebrew 安装 XcodeGen（`brew install xcodegen`）。
 2. 在仓库的 ios 目录执行 `xcodegen generate`，然后打开 CalSorted.xcodeproj。
 3. 在 Xcode 的 Signing & Capabilities 中选择自己的 Team，填写自己的唯一 Bundle Identifier。连接 iPhone 并按系统提示信任电脑、开启开发者模式。
