@@ -38,3 +38,7 @@ health.json
 
 !mobile/icon.png
 **/xcuserdata/
+!docs/review.png
+!docs/edit.png
+review.json
+review.json.tmp

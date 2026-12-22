@@ -43,9 +43,10 @@ function event(e,start,end,calendar=""){
  return {key,link,title:(e.summary||'忙碌').trim(),start:s,end:f,allDay:a,place:e.location?.name||e.location?.address||'',notes:(e.description||'').replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]*>/g,'').replace(/&nbsp;/g,' ').trim().slice(0,8000),repeat:!!e.recurrence||!!Number(e.original_time),online:!!e.vchat?.meeting_url};
 }
 const targets=new Map();
-async function load(day,index=targets,call=read){
+async function load(day,index=targets,call=read,days=1){
  index.clear();
- const [start,end]=range(day);
+ if(!Number.isInteger(days)||days<1||days>7)err('invalid');
+ const [start]=range(day),end=start+days*86400;
  const calendars=new Map();let page_token;
  do{
   const r=await call('calendar_v4_calendar_list',{params:{page_size:100,page_token}});
@@ -60,6 +61,7 @@ async function load(day,index=targets,call=read){
   const col={key,name:c.summary_alias||(c.type==='primary'?'主日历':c.summary)||'共享日历',events:[]};
   try{
    const r=await call('calendar_v4_calendarEvent_instanceView',{path:{calendar_id:c.calendar_id},params:{start_time:String(start),end_time:String(end)}});
+   if(r.has_more||r.page_token||r.next_page_token||r.items?.length>=1000)err('format');
    if(!Object.keys(r).length||r.items===null)r.items=[]; if(!Array.isArray(r.items))err('format');
    col.events=r.items.map(e=>{
     const item=event(e,start,end,key);
@@ -93,17 +95,19 @@ async function retime(msg,cache=targets,call=read){
  const [lo,hi]=range(day);
   const destination=msg.destination??day;
   const [destLo,destHi]=range(destination);
-  if(destination!==day&&(destination<'1971-01-01'||destination>'2099-12-31'||start-from!==destLo-lo||end-to!==destLo-lo))err('invalid');
+  const batch=msg.op==='reschedule';
+  if(batch&&(start<=Math.floor(Date.now()/1000)||end-start!==to-from||to>Date.now()/1000||start<=to||destination<'1971-01-01'||destination>'2099-12-31'||(msg.life!==true&&new Date((destLo+28800)*1000).getUTCDay()===0)||msg.confirmGuests||msg.confirmConflict))err('invalid');
+  if(!batch&&destination!==day&&(destination<'1971-01-01'||destination>'2099-12-31'||start-from!==destLo-lo||end-to!==destLo-lo))err('invalid');
  const target=cache.get(key);
  if(!target||target.day!==day||target.item.start!==from||target.item.end!==to||target.item.title!==msg.title)err('stale');
  if(target.item.allDay||target.item.repeat||target.item.readOnly)err('readonly');
  if(![start,end,from,to].every(Number.isSafeInteger)||from<lo||to>hi||from>=to||start<destLo||end>destHi||start>=end||
   (start===from&&end===to)||(start!==from&&end!==to&&end-start!==to-from))err('invalid');
- if(destination!==day&&msg.confirmConflict!==true){
+ if(batch||destination!==day&&msg.confirmConflict!==true){
    // Read into a separate index. A destination lookup must not replace the original edit target.
    const {cols}=await load(destination,new Map(),call);
    if(cols.some(c=>c.error))return {day,error:'unchecked'};
-   if(cols.some(c=>c.events.some(i=>!i.allDay&&i.key!==key&&i.start<end&&i.end>start)))return {day,error:'conflict'};
+   if(cols.some(c=>c.events.some(i=>(batch||!i.allDay)&&i.key!==key&&i.start<end+(batch?600:0)&&i.end>start-(batch?600:0))))return {day,error:'conflict'};
   }
   const e=await current(target,call);
  if(!sameTime(e,from,to)||(e.summary||'忙碌').trim()!==msg.title)err('stale');
@@ -151,8 +155,10 @@ async function run(){
    let data;
    try{
     if(!client){const [c,ready]=connect();client=c;await ready}
-    if(msg&&msg.op!=='retime')err('invalid');
-    data=msg?await retime(msg):await load(day);
+    if(!msg)data=await load(day);
+    else if(msg.op==='window')data=await load(day,new Map(),read,msg.days);
+    else if(msg.op==='retime'||msg.op==='reschedule')data=await retime(msg);
+    else err('invalid');
     if(!msg&&process.argv.includes('--check-edit')){await probe();continue;}
    }catch(e){data={day,error:reason(e)};await client?.close().catch(()=>{});client=null}
    if(process.argv.includes('--check'))console.log(JSON.stringify({error:data.error,identified:data.cols?.flatMap(c=>c.events).filter(e=>e.key).length,counts:data.cols?.map(c=>c.error||c.events.length)}));
@@ -160,5 +166,5 @@ async function run(){
   }
  }finally{await client?.close().catch(()=>{})}
 }
-module.exports={event,range,retime};
+module.exports={event,range,retime,load};
 if(require.main===module)run().catch(()=>process.exit(2));

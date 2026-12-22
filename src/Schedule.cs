@@ -62,9 +62,10 @@ class Reader : IDisposable
     Process? worker;
     readonly SemaphoreSlim gate = new(1, 1);
     public Task<Response> Read(string day) => Send(day, day, false);
-    public Task<Response> Retime(string day, Item i, long start, long end, bool confirmGuests, bool confirmConflict)
+    public Task<Response> Period(string day, int days) => Send(day, JsonSerializer.Serialize(new { op = "window", day, days }), false);
+    public Task<Response> Retime(string day, Item i, long start, long end, bool confirmGuests, bool confirmConflict, bool batch = false, bool life = false)
     {
-        var request = new { op = "retime", day, key = i.Key, title = i.Title, from = i.Start, to = i.End, start, end, confirmGuests, confirmConflict, destination = DateTimeOffset.FromUnixTimeSeconds(start).ToOffset(TimeSpan.FromHours(8)).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) };
+        var request = new { op = batch ? "reschedule" : "retime", life, day, key = i.Key, title = i.Title, from = i.Start, to = i.End, start, end, confirmGuests, confirmConflict, destination = DateTimeOffset.FromUnixTimeSeconds(start).ToOffset(TimeSpan.FromHours(8)).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) };
         return Send(day, JsonSerializer.Serialize(request), true);
     }
     async Task<Response> Send(string day, string lineOut, bool editing)

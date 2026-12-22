@@ -54,7 +54,7 @@ public partial class Board : Window
             if (!busy && DateTime.UtcNow >= refreshAt) Request();
         };
         Deactivated += (_, _) => { HeaderRelease(); CancelDrag(); };
-        Closing += (_, e) => { if (saving) { e.Cancel = true; ShowNotice("正在核对飞书，请稍候"); return; } HeaderRelease(); CancelDrag(); closing = true; signInStop?.Cancel(); timer.Stop(); Save(); reader.Dispose(); };
+        Closing += (_, e) => { if (ProtectReview(e)) return; if (saving) { e.Cancel = true; ShowNotice("正在核对飞书，请稍候"); return; } HeaderRelease(); CancelDrag(); closing = true; signInStop?.Cancel(); timer.Stop(); Save(); reader.Dispose(); };
         PreviewKeyDown += (_, e) =>
         {
             if (movingHeader != null) { if (e.Key == Key.Escape) HeaderRelease(); e.Handled = true; return; }
@@ -62,6 +62,7 @@ public partial class Board : Window
             if (saving) return;
             if (e.Key == Key.Escape) { HideSheet(); return; }
             if (Shade.Visibility == Visibility.Visible) return;
+            if (e.Key == Key.R && Keyboard.Modifiers == ModifierKeys.Control) { ReviewPast(this, e); e.Handled=true; return; }
             if (e.Key == Key.Home) BackToNow(this, e);
             if (e.Key == Key.Left) SelectDate(date.AddDays(-1));
             if (e.Key == Key.Right) SelectDate(date.AddDays(1));
@@ -201,10 +202,11 @@ public partial class Board : Window
         MainPane.Margin = new Thickness(tiny ? 12 : 21, 10, tiny ? 12 : 21, 7);
         ZoomTools.Visibility = width < 760 ? Visibility.Collapsed : Visibility.Visible;
         Brief.Visibility = tiny ? Visibility.Collapsed : Visibility.Visible;
-        ShortDate.Visibility = tiny ? Visibility.Visible : Visibility.Collapsed; Stats.Visibility = width < 730 ? Visibility.Collapsed : Visibility.Visible;
+        ShortDate.Visibility = tiny ? Visibility.Visible : Visibility.Collapsed; Status.Visibility = width < 530 ? Visibility.Collapsed : Visibility.Visible; if(width < 416) ShortDate.Visibility = Visibility.Collapsed; Stats.Visibility = width < 880 ? Visibility.Collapsed : Visibility.Visible;
         Clock.Visibility = width < 455 ? Visibility.Collapsed : Visibility.Visible;
         ShortDate.Text = date.ToString(width < 495 ? "M月d日" : "yyyy年M月d日");
         Head.Margin = new Thickness(0, 1, 0, tiny ? 6 : 13);
+        DayBox.Visibility = ReviewBadge.Visibility == Visibility.Visible && width < 435 ? Visibility.Collapsed : Visibility.Visible;
         ResizePlot();
     }
     static SolidColorBrush B(string hex) { var b = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex)); b.Freeze(); return b; }

@@ -13,6 +13,7 @@ public partial class Board
         if (args is ["mobile"]) { Mobile.Run().GetAwaiter().GetResult(); return; }
         if (args.Length > 0 && args[0] == "sync") { Environment.ExitCode = SyncTool.Run(args).GetAwaiter().GetResult(); return; }
         var app = new Application();
+        if(args.Contains("--review-ui-test")){ReviewUiCheck();return;}
         if (args.Contains("--test")) { new Board(true).Check(); return; }
         if (args.Contains("--icon")) { IconFile(); return; }
         if (args.Contains("--demo") || args.Contains("--preview"))

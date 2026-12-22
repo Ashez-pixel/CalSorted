@@ -6,6 +6,7 @@ public partial class Board
 {
     void Check()
     {
+        ReviewChecks();
         int count = 0; void Assert(bool v, [System.Runtime.CompilerServices.CallerLineNumber] int line = 0) { if (!v) throw new Exception($"Check failed at {line}"); count++; }
         var restored = Restored(new Rect(4, 4, 994, 600), new Point(810, 65), .75, 20, new Size(1536, 816));
         Assert(restored.Width == 994 && restored.Height == 600 && restored.Left == 64.5 && restored.Top == 45);
