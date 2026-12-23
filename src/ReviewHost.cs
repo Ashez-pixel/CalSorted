@@ -24,7 +24,7 @@ public partial class Board
             review.Closed += (_, _) =>
             {
                 review = null;
-                ReviewBadge.Visibility = Visibility.Collapsed;
+                if (!demo && PlanStore.Local.Exists) ScheduleStatus("查看未同步的安排", 4); else ReviewBadge.Visibility = Visibility.Collapsed;
                 LayoutBoard();
                 if (!demo && !closing) { Render(); Request(); }
             };

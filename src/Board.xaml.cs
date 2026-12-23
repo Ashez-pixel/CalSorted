@@ -36,7 +36,7 @@ public partial class Board : Window
         if (Left + Width < SystemParameters.VirtualScreenLeft + 100 || Left > SystemParameters.VirtualScreenLeft + SystemParameters.VirtualScreenWidth - 100 || Top < SystemParameters.VirtualScreenTop - 10 || Top > SystemParameters.VirtualScreenTop + SystemParameters.VirtualScreenHeight - 90) { Left = work.Left + 5; Top = work.Top + 10; }
         date = midnight = Now.Date; Topmost = opt.Pin; ApplyTheme();
         SourceInitialized += (_, _) => { int round = 2; DwmSetWindowAttribute(new WindowInteropHelper(this).Handle, 33, ref round, 4); };
-        Loaded += (_, _) => { PinColor(); LayoutBoard(); if (!demo) { if (!Configured) failure = "credentials"; Render(); timer.Start(); if (Configured) Request(); else ConnectionSheet(); } };
+        Loaded += (_, _) => { PinColor(); LayoutBoard(); if (!demo) { if (!Configured) failure = "credentials"; Render(); timer.Start(); if (Configured) { Request(); ResumeReview(); } else ConnectionSheet(); } };
         Clock.Cursor = Cursors.Hand; Clock.MouseLeftButtonDown += (_, e) => { e.Handled = true; SelectDate(Now.Date); };
         HScroll.SizeChanged += (_, _) => { LayoutBoard(); Track(); };
         SizeChanged += (_, _) => { LayoutBoard(); };
@@ -44,7 +44,7 @@ public partial class Board : Window
         {
             if (gesture != null || movingHeader != null || saving || signingIn || !Configured) return;
             var now = Now;
-            CheckChanges();
+            CheckChanges(); StrategyTick();
             if (midnight != now.Date)
             {
                 var follow = date == midnight || date == now.Date; midnight = now.Date;
@@ -54,13 +54,14 @@ public partial class Board : Window
             if (!busy && DateTime.UtcNow >= refreshAt) Request();
         };
         Deactivated += (_, _) => { HeaderRelease(); CancelDrag(); };
-        Closing += (_, e) => { if (ProtectReview(e)) return; if (saving) { e.Cancel = true; ShowNotice("正在核对飞书，请稍候"); return; } HeaderRelease(); CancelDrag(); closing = true; signInStop?.Cancel(); timer.Stop(); Save(); reader.Dispose(); };
+        Closing += (_, e) => { if (ProtectReview(e)) return; if (saving) { e.Cancel = true; ShowNotice("正在核对飞书，请稍候"); return; } HeaderRelease(); CancelDrag(); closing = true; signInStop?.Cancel(); timer.Stop(); StopStrategy(); Save(); reader.Dispose(); };
         PreviewKeyDown += (_, e) =>
         {
             if (movingHeader != null) { if (e.Key == Key.Escape) HeaderRelease(); e.Handled = true; return; }
             if (gesture != null) { if (e.Key == Key.Escape) CancelDrag(); e.Handled = true; return; }
-            if (saving) return;
-            if (e.Key == Key.Escape) { HideSheet(); return; }
+            if(saving)return;
+            if(StrategyKey(e))return;
+            if(e.Key==Key.Escape) { HideSheet(); return; }
             if (Shade.Visibility == Visibility.Visible) return;
             if (e.Key == Key.R && Keyboard.Modifiers == ModifierKeys.Control) { ReviewPast(this, e); e.Handled=true; return; }
             if (e.Key == Key.Home) BackToNow(this, e);
@@ -207,7 +208,7 @@ public partial class Board : Window
         ShortDate.Text = date.ToString(width < 495 ? "M月d日" : "yyyy年M月d日");
         Head.Margin = new Thickness(0, 1, 0, tiny ? 6 : 13);
         DayBox.Visibility = ReviewBadge.Visibility == Visibility.Visible && width < 435 ? Visibility.Collapsed : Visibility.Visible;
-        ResizePlot();
+        LayoutStrategy(width);ResizePlot();
     }
     static SolidColorBrush B(string hex) { var b = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex)); b.Freeze(); return b; }
     static TextBlock T(string t, double size, string color, bool bold = false) => new() { Text = t, FontSize = size, Foreground = B(color), FontWeight = bold ? FontWeights.DemiBold : FontWeights.Normal, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };

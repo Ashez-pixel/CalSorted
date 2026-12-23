@@ -131,6 +131,7 @@
     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
      <TextBlock Name="ShortDate" FontSize="13" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Name="Clock" FontSize="14" FontWeight="DemiBold" VerticalAlignment="Center"/>
      <Button Name="NowButton" Click="BackToNow" Margin="7,0,0,0" MinHeight="25" Padding="7,2" Background="{DynamicResource Soft}" Foreground="{DynamicResource Red}" FontSize="12" ToolTip="返回今天的红线并恢复跟随  Home"><StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe Fluent Icons" FontSize="12" Text="&#xE916;" Margin="0,0,4,0" VerticalAlignment="Center"/><TextBlock Text="回到现在"/></StackPanel></Button>
+     <Button Click="OpenStrategy" Name="StrategyButton" Margin="5,0,0,0" Background="{DynamicResource Soft}" MinHeight="25" Padding="8,2" FontSize="12" FontWeight="SemiBold" ToolTip="按分栏查看前后进展  Ctrl+G">战略视图</Button>
      <Button Name="ReviewButton" Click="ReviewPast" Margin="6,0,0,0" MinHeight="25" Padding="9,2" FontSize="12" FontWeight="DemiBold" Background="{DynamicResource Soft}" ToolTip="逐项整理已过期的日程  Ctrl+R">清理积压</Button>
      <TextBlock Name="Stats" FontSize="12" Foreground="{DynamicResource Sub}" VerticalAlignment="Center" Margin="10,0,0,0"/>
      <Button Name="PendingButton" Click="ShowPending" FontSize="12" ToolTip="查看已过时段、尚未确认的日程" Margin="5,0,0,0" Padding="5,2" MinHeight="23" Background="{DynamicResource Soft}" Visibility="Collapsed"/>
@@ -139,6 +140,50 @@
      <StackPanel Orientation="Horizontal"><TextBlock Name="Status" FontSize="12" Foreground="{DynamicResource Sub}" VerticalAlignment="Center"/><TextBlock Name="RefreshIcon" FontFamily="Segoe Fluent Icons" Text="&#xE72C;" FontSize="13" Margin="7,0,0,0" VerticalAlignment="Center"/></StackPanel>
     </Button>
    </Grid>
+  </Grid>
+  <Grid Name="Strategy" Visibility="Collapsed" Background="{DynamicResource Paper}" Margin="14,10,14,9">
+   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+   <Grid Margin="0,0,0,11" MouseLeftButtonDown="MoveWindow" Background="Transparent">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+    <Button Click="CloseStrategy" Padding="10,4" Background="{DynamicResource Soft}" ToolTip="返回日视图  Esc"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE76B;" FontFamily="Segoe Fluent Icons" FontSize="11" VerticalAlignment="Center" Margin="0,0,4,0"/><TextBlock Text="日视图" FontWeight="SemiBold" FontSize="13"/></StackPanel></Button>
+    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="12,0,5,0">
+     <TextBlock Text="战略视图" FontSize="20" FontWeight="Bold"/>
+     <TextBlock Name="StrategySummary" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Sub}"/>
+    </StackPanel>
+    <StackPanel Orientation="Horizontal" Grid.Column="2">
+     <Border Name="SpanOptions" Background="{DynamicResource Soft}" CornerRadius="16" Margin="0,0,9,0" Padding="3" VerticalAlignment="Center">
+      <StackPanel Orientation="Horizontal">
+       <Button Name="Span14" Click="PickSpan" Tag="14" Content="14 天" FontSize="12" Width="54" MinHeight="26" Padding="4,2"/>
+       <Button Name="Span30" Click="PickSpan" Tag="30" Content="30 天" FontSize="12" Width="54" MinHeight="26" Padding="4,2"/>
+       <Button Name="Span90" Click="PickSpan" Tag="90" Content="90 天" FontSize="12" Width="54" MinHeight="26" Padding="4,2"/>
+      </StackPanel>
+     </Border>
+     <Button Name="SpanCycle" Click="PickSpan" Padding="7,3" Background="{DynamicResource Soft}" ToolTip="切换查看范围" FontSize="12"/>
+     <Button Name="StrategyTheme" Click="StrategyThemeClick" Width="31" FontFamily="Segoe Fluent Icons" ToolTip="深浅模式  Ctrl+D"/>
+     <Button Name="StrategyPin" Click="StrategyPinClick" Width="31" FontFamily="Segoe Fluent Icons" Content="&#xE718;" ToolTip="置顶  Ctrl+P"/>
+     <Button Click="Minimize" Width="28" FontFamily="Segoe Fluent Icons" Content="&#xE921;" FontSize="12" ToolTip="最小化"/>
+     <Button Click="Quit" Width="28" FontFamily="Segoe Fluent Icons" Content="&#xE8BB;" FontSize="12" ToolTip="关闭"/>
+    </StackPanel>
+   </Grid>
+   <Grid Grid.Row="1">
+    <ScrollViewer Name="StrategyScroll" VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Auto" CanContentScroll="False" PreviewMouseWheel="StrategyWheel">
+     <StackPanel Name="StrategyColumns" Orientation="Horizontal"/>
+    </ScrollViewer>
+    <TextBlock Name="StrategyBlank" Foreground="{DynamicResource Sub}" FontSize="15" TextWrapping="Wrap" VerticalAlignment="Center" HorizontalAlignment="Center" TextAlignment="Center" IsHitTestVisible="False"/>
+   </Grid>
+   <DockPanel Grid.Row="2" Margin="0,8,0,0" Background="Transparent" MouseLeftButtonDown="MoveWindow">
+    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
+     <Button Click="PageStrategy" Tag="-1" Width="26" FontFamily="Segoe Fluent Icons" FontSize="11" Content="&#xE76B;" ToolTip="上一段"/>
+     <TextBlock Name="StrategyDates" FontSize="13" VerticalAlignment="Center" FontWeight="SemiBold"/>
+     <Button Click="PageStrategy" Tag="1" Width="26" FontFamily="Segoe Fluent Icons" FontSize="11" Content="&#xE76C;" ToolTip="下一段"/>
+    </StackPanel>
+    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+     <Button Click="FocusStrategy" Content="看当前" Padding="8,2" FontSize="12" MinHeight="26" Foreground="{DynamicResource Red}" Background="{DynamicResource Soft}" ToolTip="回到今天，各列定位到当前进度  Home"/>
+     <Button Name="StrategyFilter" Click="FilterStrategy" Padding="8,2" FontSize="12" MinHeight="26" Background="{DynamicResource Soft}" Margin="5,0" ToolTip="只看未完成的日程">只看未完</Button>
+     <Button Click="RefreshStrategy" Width="27" FontFamily="Segoe Fluent Icons" FontSize="13" Content="&#xE72C;" ToolTip="刷新飞书  F5"/>
+    </StackPanel>
+    <TextBlock Name="StrategyStatus" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource Sub}" Margin="10,0" TextTrimming="CharacterEllipsis"/>
+   </DockPanel>
   </Grid>
   <Canvas Name="DragLayer" IsHitTestVisible="False"/>
   <Border Name="NoticeBox" Background="{DynamicResource Text}" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,43" CornerRadius="15" Padding="14,6" IsHitTestVisible="False"><TextBlock Name="Notice" Foreground="{DynamicResource Paper}" FontSize="13"/></Border>

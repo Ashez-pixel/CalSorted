@@ -55,7 +55,7 @@ public partial class ReviewWindow : Window
     public ReviewWindow(Board owner, bool night, bool preview)
     {
         board = owner; demo = preview; dark = night;
-        InitializeComponent();
+        InitializeComponent(); store = demo ? null : PlanStore.Local;
         foreach (var k in new[] { "Text", "Soft", "Sub", "Paper", "Hover", "Press", "Edge", "Thumb" }) Resources[k] = owner.Resources[k];
         Resources[typeof(Button)] = owner.Resources[typeof(Button)];
         Resources[typeof(System.Windows.Controls.Primitives.ScrollBar)] = owner.Resources[typeof(System.Windows.Controls.Primitives.ScrollBar)];
@@ -106,6 +106,7 @@ public partial class ReviewWindow : Window
     {
         try
         {
+            if (RestorePlan()) return;
             Message("读取历史日程", "正在核对完成记录");
             marked = Confirmations.Load(Confirmations.Archive, []);
             var now = Now;
@@ -130,7 +131,7 @@ public partial class ReviewWindow : Window
     void Restart()
     {
         aiAllowed = false; hasPlan = false; board.ScheduleStatus("", 0); Exit.ToolTip = "关闭";
-        try { picks.Clear(); Persist(); ShowNext(); } catch (Exception e) { Failure(e, Begin); }
+        try { picks.Clear(); Persist(); DropPlan(); Begin(); } catch (Exception e) { Failure(e, Begin); }
     }
     void Persist() { if (!demo) Save(picks); }
     void ShowNext()
@@ -216,7 +217,8 @@ public partial class ReviewWindow : Window
         if (flying || picks.Count == 0 || writing) return;
         try
         {
-            aiAllowed = false; hasPlan = false; board.ScheduleStatus("", 0); Exit.ToolTip = "关闭"; var previous = picks[^1]; picks.RemoveAt(picks.Count - 1); Persist();
+            aiAllowed = false; hasPlan = false; board.ScheduleStatus("", 0); Exit.ToolTip = "关闭"; var previous = picks[^1]; picks.RemoveAt(picks.Count - 1); Persist(); if (restored) { DropPlan(); Begin(); return; }
+            DropPlan();
             past = past.OrderBy(x => x.Id != previous.Id).ToArray();
             ShowNext(); personal = previous.Life; KindStyle();
         }
@@ -279,7 +281,7 @@ public partial class ReviewWindow : Window
     TextBlock Text(string text, double size, string brush = "Text", bool bold = false) => new() { Text = text, FontSize = size, TextWrapping = TextWrapping.Wrap, Foreground = ColorOf(brush), FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal, Margin = new(0, 2, 0, 3) };
     void Results(bool reset = true)
     {
-        hasPlan = plans.Count > 0 && !demo;
+        hasPlan = picks.Count > 0 && !demo;
         if (hasPlan) Exit.ToolTip = "收起方案，稍后继续";
         var scroll = reset ? 0 : ListView.VerticalOffset;
         Heading.Text = "确认安排"; current = null; Undo.Visibility = V(picks.Count > 0);
@@ -287,6 +289,7 @@ public partial class ReviewWindow : Window
         Rows.Children.Clear(); ListView.ScrollToVerticalOffset(scroll);
         Range.Margin = new(0); Range.Text = $"已完成 {picks.Count(p => p.Done)} 项"; Progress(0, 0); Fill.Width = Track.ActualWidth;
         if (reset) selected = plans.Where(p => p.Start != null).Select(p => p.Task.Id).ToHashSet();
+        SaveStatus(reset);
         void Refresh()
         {
             Count.Text = $"改期 {selected.Count} 项   暂留 {plans.Count - selected.Count} 项";
@@ -319,7 +322,7 @@ public partial class ReviewWindow : Window
                         selected.Add(p.Id);
                     }
                     else selected.Remove(p.Id);
-                    ShowIssue(row, ""); Refresh();
+                    SaveCheckBox(cb, row, plan); Refresh();
                 };
                 DockPanel.SetDock(cb, Dock.Right); line.Children.Add(cb);
             }
@@ -328,12 +331,16 @@ public partial class ReviewWindow : Window
             row.Children.Add(Text($"{p.Calendar}  ·  原 {p.When:M/d HH:mm}" + (plan.Life && p.Calendar == "生活" ? "" : plan.Life ? "  ·  生活" : "  ·  工作"), 12, "Sub"));
             row.Children.Add(Text(plan.Reason, 13, "Sub"));
             if (p.Limit == null) AddEditor(row, plan);
-            Rows.Children.Add(wrap);
+            RegisterCard(p.Id, row); Rows.Children.Add(wrap);
         }
         if (picks.Any(p => p.Done))
         {
             Rows.Children.Add(Text("已完成", 15, "Green", true));
-            foreach (var p in past.Where(p => picks.Any(x => x.Id == p.Id && x.Done))) Rows.Children.Add(Text($"{p.When:M/d HH:mm}  {p.Event.Title}", 13));
+            foreach (var p in past.Where(p => picks.Any(x => x.Id == p.Id && x.Done)))
+            {
+                var finished = new StackPanel(); finished.Children.Add(Text($"{p.When:M/d HH:mm}  {p.Event.Title}", 13));
+                RegisterCard(p.Id, finished); Rows.Children.Add(finished);
+            }
         }
     }
     void KeepForLater() { hasPlan = false; Close(); }
@@ -373,7 +380,7 @@ public partial class ReviewWindow : Window
                         if (!selected.Contains(t.Id))
                         {
                             if (!alreadyDone) Confirmations.Set(Confirmations.Archive, original.Key, true, original.Title, t.Calendar, original.AllDay ? $"{t.When:yyyy-MM-dd} 全天" : $"{t.When:yyyy-MM-dd HH:mm} – {Local(original.End):yyyy-MM-dd HH:mm}", Now);
-                            synced.Add(t.Id); completed++; continue;
+                            synced.Add(t.Id); if (!Checkpoint(synced)) messages.Add("未能更新本机方案，请在退出前核对。"); completed++; continue;
                         }
                         if (alreadyDone) throw new ReviewError("已在微信标记完成");
                         var plan = plans.Single(p => p.Task.Id == t.Id);
@@ -381,7 +388,7 @@ public partial class ReviewWindow : Window
                         if (plan.Start <= Now || !plan.Life && plan.Start.Value.DayOfWeek == DayOfWeek.Sunday) throw new ReviewError("建议时段已失效");
                         var changed = await reader.Retime(group.Key, original, next.Start, next.End, false, false, true, plan.Life);
                         bool verified = changed.Verified && changed.Start == next.Start && changed.End == next.End;
-                        if (verified) { moved++; synced.Add(t.Id); }
+                        if (verified) { moved++; synced.Add(t.Id); if (!Checkpoint(synced)) messages.Add("未能更新本机方案，请在退出前核对。"); }
                         if (verified || changed.Error == "uncertain")
                         {
                             string status = verified ? "批量整理，飞书已回读核对" : "批量整理，飞书结果待核对";
@@ -415,6 +422,7 @@ public partial class ReviewWindow : Window
         }
         catch { messages.Add("同步中断，请刷新后核对。"); }
         finally { writing = false; Exit.ToolTip = "关闭"; board.ReviewWrite(false); }
+        if (!Checkpoint(synced)) messages.Add("本机方案保存失败，请核对剩余日程。");
         picks.RemoveAll(x => synced.Contains(x.Id));
         try { Persist(); } catch { messages.Add("本地进度未更新，下次将重新核对。"); }
         Heading.Text = "整理结果"; Count.Text = ""; Range.Text = ""; Track.Visibility = Visibility.Collapsed;

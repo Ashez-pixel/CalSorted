@@ -42,3 +42,5 @@ health.json
 !docs/edit.png
 review.json
 review.json.tmp
+review-plan.dpapi*
+!docs/strategy.png

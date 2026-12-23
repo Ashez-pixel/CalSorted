@@ -26,13 +26,13 @@ public partial class ReviewWindow
         return result.Cols.SelectMany(c => c.Events).Any(i => i.Key != plan.Task.Event.Key && i.Start < end + 600 && i.End > begin - 600)
           ? "与飞书日程冲突，请留出 10 分钟。" : null;
     }
-    void ShowIssue(StackPanel row, string message)
+    void ShowIssue(StackPanel row, string message, bool scroll = true)
     {
         if (row.Tag is TextBlock old) row.Children.Remove(old);
         if (message.Length > 0)
         {
             var issue = Text(message, 13, "Orange"); row.Tag = issue; row.Children.Add(issue);
-            issue.BringIntoView();
+            if (scroll) issue.BringIntoView();
         }
     }
     void AddEditor(StackPanel row, Proposal plan)
@@ -125,9 +125,9 @@ public partial class ReviewWindow
                     issue = CheckDay(candidate, live);
                     if (issue != null) { error.Text = issue; return; }
                 }
-                plans[plans.IndexOf(plan)] = candidate;
-                selected.Add(task.Id); Return();
+                SaveEdited(plan, candidate); Return();
             }
+            catch (ReviewError ex) { error.Text = ex.Message; }
             catch { error.Text = "没能核对空档，请重试。"; }
             finally
             {

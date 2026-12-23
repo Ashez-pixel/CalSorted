@@ -14,7 +14,7 @@ foreach($item in @('build','docs')){
 foreach($item in @('CalSorted.exe','CalSorted.dll','CalSorted.deps.json','CalSorted.runtimeconfig.json','CalSorted.ico','reader.cjs','unattended.cjs','local-auth-store.cjs','login.cjs','vault.cjs')){
  Copy-Item -LiteralPath (Join-Path $root "build\$item") -Destination (Join-Path $dest 'build')
 }
-foreach($item in @('package.json','package-lock.json','README.md','LICENSE','docs\review.png','docs\edit.png','docs\calsorted.png')){
+foreach($item in @('package.json','package-lock.json','README.md','LICENSE','docs\review.png','docs\edit.png','docs\calsorted.png','docs\strategy.png','docs\interaction.md')){
  Copy-Item -LiteralPath (Join-Path $root $item) -Destination (Join-Path $dest $item)
 }
 foreach($item in @('start.cmd','demo.cmd')){
